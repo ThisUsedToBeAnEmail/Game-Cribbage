@@ -1,4 +1,4 @@
-use 5.006;
+use 5.014;
 use strict;
 use warnings;
 use ExtUtils::MakeMaker;
@@ -9,7 +9,8 @@ my %WriteMakefileArgs = (
     VERSION_FROM     => 'lib/Game/Cribbage.pm',
     ABSTRACT_FROM    => 'lib/Game/Cribbage.pm',
     LICENSE          => 'artistic_2',
-    MIN_PERL_VERSION => '5.006',
+    macro => { TARFLAGS   => "--format=ustar -c -v -f" },
+    MIN_PERL_VERSION => '5.014',
     CONFIGURE_REQUIRES => {
         'ExtUtils::MakeMaker' => '0',
     },
@@ -18,10 +19,26 @@ my %WriteMakefileArgs = (
     },
     EXE_FILES => [ 'bin/cribbage' ],
     PREREQ_PM => {
-        'Rope' => '0.35',
+        'Object::Proto::Sugar' => '0.05',
+        'Game::Terminal::Kit' => '0.05',
 	'List::Util' => 0,
 	'ntheory' => 0,
 	'Array::Diff' => 0
+    },
+    # Term::ReadKey IS A RECOMMENDATION AND NOT A PREREQUISITE, which is a
+    # decision and not an omission. The arrow-key picker in Terminal.pm needs
+    # it; nothing else in the distribution does, the board and the scoring
+    # never read a key at all, and the terminal falls back to a typed prompt
+    # when the module is missing or when `in` is not a terminal.
+    META_MERGE => {
+        'meta-spec' => { version => 2 },
+        prereqs => {
+            runtime => {
+                recommends => {
+                    'Term::ReadKey' => '0',
+                },
+            },
+        },
     },
     dist  => { COMPRESS => 'gzip -9f', SUFFIX => 'gz', },
     clean => { FILES => 'Game-Cribbage-*' },

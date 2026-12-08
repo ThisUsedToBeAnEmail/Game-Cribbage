@@ -3,49 +3,43 @@ package Game::Cribbage::Board;
 use strict;
 use warnings;
 
-use Rope;
-use Rope::Autoload;
-
+use Object::Proto::Sugar -types;
 use Game::Cribbage::Player;
 use Game::Cribbage::Deck;
 use Game::Cribbage::Rounds;
 
-property players => (
-	initable => 1,
-	writeable => 1,
-	configurable => 0,
-	enumerable => 1,
-	value => []
+has players => (
+	is => 'rw',
+	isa => ArrayRef,
+	default => [],
 );
 
-property [qw/deck rounds/] => (
-        initable => 1,
-	writeable => 1,
-	configurable => 1,
-	enumerable => 1,
+has [qw/deck rounds/] => (
+	is => 'rw',
+	isa => Object,
 );
 
-function add_player => sub {
+sub add_player {
 	my ($self, %player) = @_;
 	push @{$self->players}, Game::Cribbage::Player->new(
 		number => scalar @{$self->players} + 1,
 		%player
 	);
 	return $self;
-};
+}
 
-function add_player_if_not_exists => sub {
+sub add_player_if_not_exists {
 	my ($self, %player) = @_;
 	my $exists = $self->get_player(%player);
 	if (!$exists) {
-		$self->add_player(%player); 
+		$self->add_player(%player);
 		$exists = $self->get_player(%player);
 		return ($exists, 0);
 	}
 	return ($exists, 1);
-};
+}
 
-function get_player => sub {
+sub get_player {
 	my ($self, %player) = @_;
 	my $exists = 0;
 	for (@{$self->players}) {
@@ -53,31 +47,31 @@ function get_player => sub {
 			return $_;
 		}
 	}
-};
+}
 
-function build_deck => sub {
-	$_[0]->deck = Game::Cribbage::Deck->new();
-};
+sub build_deck {
+	$_[0]->deck(Game::Cribbage::Deck->new());
+}
 
-function build_rounds => sub {
-	$_[0]->rounds = Game::Cribbage::Rounds->new(
+sub build_rounds {
+	$_[0]->rounds(Game::Cribbage::Rounds->new(
 		number => $_[1]
-	);
-};
+	));
+}
 
-function start_game => sub {
+sub start_game {
 	my ($self, %args) = @_;
 	$self->build_deck() if (!$self->deck);
 	$self->build_rounds($args{rounds} || 1) if (!$self->rounds);
 	$self->rounds->next_round($self, ($args{id} ? (id => $args{id}) : ())) if (!$self->rounds->current_round || $self->rounds->current_round->complete);
-};
+}
 
-function next_hands => sub {
+sub next_hands {
 	my ($self, %args) = @_;
 	$self->rounds->current_round->next_hands(%args);
-};
+}
 
-function force_to_crib => sub {
+sub force_to_crib {
 	my ($self, $card) = @_;
 
 	my $crib = $self->crib_player_identifier;
@@ -101,9 +95,9 @@ function force_to_crib => sub {
 	);
 
 	return 1;
-};
+}
 
-function force_draw_card => sub {
+sub force_draw_card {
 	my ($self, $player, $index, $card) = @_;
 
 	my $round = $self->rounds->current_round;
@@ -128,9 +122,9 @@ function force_draw_card => sub {
 	);
 
 	return 1;
-};
+}
 
-function draw_hands => sub {
+sub draw_hands {
 	my ($self) = @_;
 
 	my $round = $self->rounds->current_round;
@@ -143,227 +137,679 @@ function draw_hands => sub {
 			);
 		}
 	}
-};
+}
 
-function add_starter_card => sub {
+sub add_starter_card {
 	my ($self, $player, $card) = @_;
 	$self->rounds->current_round->current_hands->add_starter_card($player, $card);
-};
+}
 
-function get_hands => sub {
+sub get_hands {
 	my ($self) = @_;
 	return $self->rounds->current_round->current_hands;
-};
+}
 
-function identify_worst_cards => sub {
+sub identify_worst_cards {
 	my ($self, $player) = @_;
 	$self->rounds->current_round->identify_worst_cards($player);
-};
+}
 
-function validate_crib_cards => sub {
+sub validate_crib_cards {
 	my ($self, $cards) = @_;
 	$self->rounds->current_round->validate_crib_cards($cards);
-};
+}
 
-function crib_player_id => sub {
+sub crib_player_id {
 	my ($self) = @_;
 	$self->rounds->current_round->crib_player_id($self);
-};
+}
 
-function crib_player_identifier => sub {
+sub crib_player_identifier {
 	my ($self) = @_;
 	$self->rounds->current_round->current_hands->crib_player;
-};
+}
 
-function crib_player_name => sub {
+sub crib_player_name {
 	my ($self) = @_;
 	$self->rounds->current_round->crib_player_name($self);
-};
+}
 
-function crib_player_number => sub {
+sub crib_player_number {
 	my ($self) = @_;
 	$self->rounds->current_round->crib_player_number($self);
-};
+}
 
-function crib_player_cards => sub {
+sub crib_player_cards {
 	my ($self, $player, $cards) = @_;
 	$self->rounds->current_round->crib_player_cards($player, $cards);
-};
+}
 
-function cribbed_card => sub {
+sub cribbed_card {
 	my ($self, $player, $index) = @_;
 	$self->rounds->current_round->crib_player_card($player, $index);
-};
+}
 
-function cribbed_cards => sub {
+sub cribbed_cards {
 	my ($self, $player, @card_indexes) = @_;
 
 	@card_indexes = sort { $b <=> $a } @card_indexes;
 	$self->cribbed_card($player, $_) for @card_indexes;
 	return 1;
-};
+}
 
-function force_play_card => sub {
+sub force_play_card {
 	my ($self, $card) = @_;
 	$self->rounds->current_round->force_play_card($card);
-};
+}
 
-function play_card => sub {
+sub play_card {
 	my ($self, $player, $index) = @_;
 	$self->rounds->current_round->play_player_card($player, $index);
-};
+}
 
-function get_card => sub {
+sub get_card {
 	my ($self, $player, $index) = @_;
 	$self->rounds->current_round->get_player_card($player, $index);
-};
+}
 
-function current_play => sub {
+sub current_play {
 	my ($self) = @_;
 	return $self->rounds->current_round->current_hands->play;
-};
+}
 
-function current_play_cards => sub {
+sub current_play_cards {
 	my ($self) = @_;
 	return [map { $_->card } @{$self->rounds->current_round->current_hands->play->cards}];
-};
+}
 
-function current_play_score => sub {
+sub current_play_score {
 	my ($self) = @_;
 	$self->rounds->current_round->current_play_score();
-};
+}
 
-function last_play_score => sub {
+sub last_play_score {
 	my ($self) = @_;
 	$self->rounds->current_round->last_play_score();
-};
+}
 
-function score => sub {
+sub score {
 	my ($self) = @_;
 	$self->rounds->current_round->score;
-};
+}
 
-function cannot_play => sub {
+sub cannot_play {
 	my ($self, $player) = @_;
 	$self->rounds->current_round->cannot_play_a_card($player);
-};
+}
 
-function next_play => sub {
+sub player_cannot_play {
+	my ($self, $player) = @_;
+	return exists $self->rounds->current_round->current_hands->cannot_play->{$player};
+}
+
+sub no_player_can_play {
+	my ($self) = @_;
+	return scalar(keys(%{$self->rounds->current_round->current_hands->cannot_play})) == scalar(@{$self->players});
+}
+
+sub next_play {
 	my ($self) = @_;
 	$self->rounds->current_round->next_play($self);
-};
+}
 
-function end_play => sub {
+sub end_play {
 	my ($self) = @_;
 	$self->rounds->current_round->end_play();
-};
+}
 
-function end_hands => sub {
+sub end_hands {
 	my ($self) = @_;
 	$self->rounds->current_round->end_hands($self);
-};
+}
 
-function shuffle => sub {
+sub shuffle {
 	my ($self) = @_;
 	$self->deck->shuffle();
-};
+}
 
-function get_round_id => sub {
+sub get_round_id {
 	my ($self) = @_;
 	return $self->rounds->current_round->id;
-};
+}
 
-function set_round_id => sub {
+sub set_round_id {
 	my ($self, $id) = @_;
-	$self->rounds->current_round->id = $id;
+	$self->rounds->current_round->id($id);
 	return $id;
-};
+}
 
-function get_hands_id => sub {
+sub get_hands_id {
 	my ($self) = @_;
 	return $self->rounds->current_round->current_hands->id;
-};
+}
 
-function set_hands_id => sub {
+sub set_hands_id {
 	my ($self, $id) = @_;
-	$self->rounds->current_round->current_hands->id = $id;
+	$self->rounds->current_round->current_hands->id($id);
 	return $id;
-};
+}
 
-function get_play_id => sub {
+sub get_play_id {
 	my ($self) = @_;
 	return $self->rounds->current_round->current_hands->play->id;
-};
+}
 
-function set_play_id => sub {
+sub set_play_id {
 	my ($self, $id) = @_;
-	$self->rounds->current_round->current_hands->play->id = $id;
+	$self->rounds->current_round->current_hands->play->id($id);
 	return $id;
-};
+}
 
-function get_crib_player_hand_id => sub {
+sub get_crib_player_hand_id {
 	my ($self) = @_;
 	return $self->rounds->current_round->current_hands->get_crib_player_hand_id();
-};
+}
 
-function set_player_hand_id => sub {
+sub set_player_hand_id {
 	my ($self, $player, $id) = @_;
 	return $self->rounds->current_round->current_hands->set_player_hand_id($player, $id);
-};
+}
 
-function get_player_hand_id => sub {
+sub get_player_hand_id {
 	my ($self, $player) = @_;
 	return $self->rounds->current_round->current_hands->get_player_hand_id($player);
-};
+}
 
-function set_crib_complete => sub {
+sub set_crib_complete {
 	my ($self, $player, $id) = @_;
 	return $self->rounds->current_round->current_hands->set_crib_complete($player, $id);
-};
+}
 
-function crib_complete => sub {
+sub crib_complete {
 	my ($self, $player) = @_;
 	return $self->rounds->current_round->current_hands->crib_complete;
-};
+}
 
-function best_run_play => sub {
+sub best_run_play {
 	my ($self, $player) = @_;
 	return $self->rounds->current_round->best_run_play($player);
-};
+}
 
-function total_player_score => sub {
+sub total_player_score {
 	my ($self, $player) = @_;
 	$player = ref $player ? $player->player : $player;
 	return $self->rounds->current_round->score->$player;
-};
+}
 
-function set_crib_player => sub {
+sub set_crib_player {
 	my ($self, $player) = @_;
 	$player = ref $player ? $player->player : $player;
-	$self->rounds->current_round->current_hands->crib_player = $player;
+	$self->rounds->current_round->current_hands->crib_player($player);
 	if ($self->rounds->current_round->current_hands->play) {
-		$self->rounds->current_round->current_hands->play->next_to_play = $player;
+		$self->rounds->current_round->current_hands->play->next_to_play($player);
 	}
-};
+}
 
-function next_to_play_id => sub {
+sub next_to_play_id {
 	my ($self) = @_;
 	$self->rounds->current_round->next_to_play_id($self);
-};
+}
 
-function next_to_play => sub {
+sub next_to_play {
 	my ($self) = @_;
 	$self->rounds->current_round->next_to_play($self);
-};
+}
 
-function hand_play_history => sub {
+sub set_next_to_play {
+	my ($self, $player) = @_;
+	$self->rounds->current_round->current_hands->play->next_to_play($player);
+}
+
+sub hand_play_history {
 	my ($self) = @_;
 	$self->rounds->current_round->hand_play_history();
-};
+}
 
-function reset_hands => sub {
+sub reset_hands {
 	my ($self) = @_;
 	$self->rounds->current_round->reset_hands();
-};
+}
+
+sub last_round_hands {
+	my ($self) = @_;
+	return $self->rounds->current_round->history->[-2];
+}
 
 1;
+
+__END__
+
+=head1 NAME
+
+Game::Cribbage::Board - top-level game orchestration object
+
+=head1 VERSION
+
+Version 0.18
+
+=cut
+
+=head1 SYNOPSIS
+
+	use Game::Cribbage::Board;
+
+	my $board = Game::Cribbage::Board->new();
+	$board->add_player(name => 'Alice');
+	$board->add_player(name => 'Bob');
+	$board->start_game();
+
+	$board->set_crib_player('player1');
+	$board->draw_hands();           # deal 6 cards each
+
+	$board->cribbed_cards($player, 4, 5);  # discard indexes 4 and 5 to crib
+
+	$board->play_card($player, 0);
+	$board->cannot_play($player);
+	$board->next_play($board);
+
+	$board->end_hands();
+
+=head1 DESCRIPTION
+
+Provides the high-level API for a game of cribbage, delegating to
+L<Game::Cribbage::Rounds>, L<Game::Cribbage::Round>,
+L<Game::Cribbage::Hands>, and L<Game::Cribbage::Deck>.  The board object
+is the primary interface used by the game UI layer (L<Game::Cribbage>) and
+by external persistence layers via the id getter/setter methods.
+
+=head1 PROPERTIES
+
+=head2 players
+
+Read/write arrayref of L<Game::Cribbage::Player> objects.
+
+	$board->players;
+
+=head2 deck
+
+Read/write object property holding the active L<Game::Cribbage::Deck>.
+
+	$board->deck;
+
+=head2 rounds
+
+Read/write object property holding the L<Game::Cribbage::Rounds> manager.
+
+	$board->rounds;
+
+=head1 FUNCTIONS
+
+=head2 add_player
+
+Creates a new L<Game::Cribbage::Player> from C<%player> args (must include
+C<name>) and appends it to C<players>.  Returns C<$self>.
+
+	$board->add_player(name => 'Alice');
+
+=head2 add_player_if_not_exists
+
+Finds an existing player by name; if not found, adds them.  Returns
+C<($player, $existed)> where C<$existed> is 1 if already present or 0 if
+newly created.
+
+	my ($player, $existed) = $board->add_player_if_not_exists(name => 'Bob');
+
+=head2 get_player
+
+Returns the first L<Game::Cribbage::Player> whose name matches C<$name>,
+or C<undef> if not found.
+
+	my $player = $board->get_player(name => 'Alice');
+
+=head2 build_deck
+
+Constructs a new L<Game::Cribbage::Deck> and assigns it to C<deck>.
+
+	$board->build_deck();
+
+=head2 build_rounds
+
+Constructs a new L<Game::Cribbage::Rounds> with the given round count.
+
+	$board->build_rounds(1);
+
+=head2 start_game
+
+Initialises the deck and rounds if not already done, then advances to the
+first (or next) round.  Accepts optional C<rounds> and C<id> args.
+
+	$board->start_game();
+	$board->start_game(rounds => 2, id => 99);
+
+=head2 next_hands
+
+Advances the current round to the next hands cycle with the given args.
+
+	$board->next_hands(crib_player => 'player2');
+
+=head2 force_to_crib
+
+Forces a specific card (hashref C<{ suit =E<gt> ..., symbol =E<gt> ... }>) into the
+crib player's crib, drawing it from the deck if available or generating it.
+
+	$board->force_to_crib({ suit => 'H', symbol => '5' });
+
+=head2 force_draw_card
+
+Forces a specific card into C<$player>'s hand, drawing from the deck or
+inserting at C<$index> if not in the deck.
+
+	$board->force_draw_card($player, 0, { suit => 'H', symbol => '7' });
+
+=head2 draw_hands
+
+Deals 6 cards to each player from the deck.
+
+	$board->draw_hands();
+
+=head2 add_starter_card
+
+Sets the starter card on the current hands cycle.
+
+	$board->add_starter_card($player, $card);
+
+=head2 get_hands
+
+Returns the current L<Game::Cribbage::Hands> object.
+
+	my $hands = $board->get_hands();
+
+=head2 identify_worst_cards
+
+Returns the two worst cards to discard from C<$player>'s hand.
+
+	my ($cards, @indexes) = $board->identify_worst_cards($player);
+
+=head2 validate_crib_cards
+
+Validates (and if necessary replaces) the crib player's crib cards.
+
+	$board->validate_crib_cards(\@cards);
+
+=head2 crib_player_id
+
+Returns the C<id> of the current crib player.
+
+	my $id = $board->crib_player_id();
+
+=head2 crib_player_identifier
+
+Returns the player key string (e.g. C<'player1'>) of the crib holder.
+
+	my $key = $board->crib_player_identifier();
+
+=head2 crib_player_name
+
+Returns the display name of the crib player.
+
+	my $name = $board->crib_player_name();
+
+=head2 crib_player_number
+
+Returns the seat number of the crib player.
+
+	my $num = $board->crib_player_number();
+
+=head2 crib_player_cards
+
+Discards multiple cards from C<$player>'s hand into the crib.
+
+	$board->crib_player_cards($player, \@cards);
+
+=head2 cribbed_card
+
+Discards a single card at C<$index> from C<$player>'s hand into the crib.
+
+	$board->cribbed_card($player, 2);
+
+=head2 cribbed_cards
+
+Discards multiple cards (by index) from C<$player>'s hand into the crib.
+Indexes are processed in descending order to avoid splice shifting.
+
+	$board->cribbed_cards($player, 4, 5);
+
+=head2 force_play_card
+
+Forces a card into play bypassing turn-order checks.
+
+	$board->force_play_card($card);
+
+=head2 play_card
+
+Plays C<$index> for C<$player> with full validation.
+
+	$board->play_card($player, 0);
+
+=head2 get_card
+
+Returns the card at C<$index> in C<$player>'s hand.
+
+	my $card = $board->get_card($player, 0);
+
+=head2 current_play
+
+Returns the active L<Game::Cribbage::Play> object.
+
+	my $play = $board->current_play();
+
+=head2 current_play_cards
+
+Returns an arrayref of the L<Game::Cribbage::Deck::Card> objects played so
+far in the current play sequence.
+
+	my $cards = $board->current_play_cards();
+
+=head2 current_play_score
+
+Returns the running total of the current play sequence.
+
+	my $total = $board->current_play_score();
+
+=head2 last_play_score
+
+Returns the running total of the previous completed play sequence.
+
+	my $total = $board->last_play_score();
+
+=head2 score
+
+Returns the L<Game::Cribbage::Round::Score> for the current round.
+
+	my $score = $board->score();
+
+=head2 cannot_play
+
+Declares that C<$player> cannot play in the current sequence.
+
+	$board->cannot_play($player);
+
+=head2 player_cannot_play
+
+Returns true if C<$player> has already declared cannot-play this sequence.
+
+	$board->player_cannot_play('player1');
+
+=head2 no_player_can_play
+
+Returns true when all players have declared cannot-play.
+
+	$board->no_player_can_play();
+
+=head2 next_play
+
+Advances to the next play sequence.
+
+	$board->next_play($board);
+
+=head2 end_play
+
+Ends the current play sequence, awarding the go point.
+
+	$board->end_play();
+
+=head2 end_hands
+
+Scores all hands, rotates the crib, and starts the next hands cycle.
+
+	$board->end_hands();
+
+=head2 shuffle
+
+Shuffles the deck.
+
+	$board->shuffle();
+
+=head2 get_round_id / set_round_id
+
+Get or set the current round's database identifier.
+
+	$board->set_round_id(42);
+	my $id = $board->get_round_id();
+
+=head2 get_hands_id / set_hands_id
+
+Get or set the current hands cycle's database identifier.
+
+	$board->set_hands_id(7);
+	my $id = $board->get_hands_id();
+
+=head2 get_play_id / set_play_id
+
+Get or set the current play sequence's database identifier.
+
+	$board->set_play_id(3);
+	my $id = $board->get_play_id();
+
+=head2 get_crib_player_hand_id
+
+Returns the database identifier of the crib player's hand.
+
+	my $id = $board->get_crib_player_hand_id();
+
+=head2 set_player_hand_id / get_player_hand_id
+
+Set or get the database identifier for a specific player's hand.
+
+	$board->set_player_hand_id('player1', 55);
+	my $id = $board->get_player_hand_id('player1');
+
+=head2 set_crib_complete
+
+Marks the crib as complete.
+
+	$board->set_crib_complete();
+
+=head2 crib_complete
+
+Returns the crib-complete flag.
+
+	$board->crib_complete();
+
+=head2 best_run_play
+
+Returns the best card for C<$player> to play.
+
+	my $card = $board->best_run_play('player2');
+
+=head2 total_player_score
+
+Returns the cumulative score for C<$player> in the current round.
+
+	my $score = $board->total_player_score('player1');
+
+=head2 set_crib_player
+
+Sets the crib holder to C<$player> and aligns the play's next-to-play.
+
+	$board->set_crib_player('player2');
+
+=head2 next_to_play_id
+
+Returns the id of the player whose turn it is to play.
+
+	my $id = $board->next_to_play_id();
+
+=head2 next_to_play
+
+Returns the L<Game::Cribbage::Player> object whose turn it is.
+
+	my $player = $board->next_to_play();
+
+=head2 set_next_to_play
+
+Sets the next-to-play player key on the active play.
+
+	$board->set_next_to_play('player2');
+
+=head2 hand_play_history
+
+Returns a hashref with C<current_play> and C<used_count> keys summarising
+the play history.
+
+	my $hist = $board->hand_play_history();
+
+=head2 reset_hands
+
+Resets the current round's hands history and scores.
+
+	$board->reset_hands();
+
+=head2 last_round_hands
+
+Returns the penultimate L<Game::Cribbage::Hands> object from the current
+round's history (i.e. the hands cycle that preceded the current one).
+
+	my $hands = $board->last_round_hands();
+
+=head1 AUTHOR
+
+LNATION, C<< <email at lnation.org> >>
+
+=head1 BUGS
+
+Please report any bugs or feature requests to C<bug-game-cribbage at rt.cpan.org>, or through
+the web interface at L<https://rt.cpan.org/NoAuth/ReportBug.html?Queue=Game-Cribbage>.  I will be notified, and then you'll
+automatically be notified of progress on your bug as I make changes.
+
+=head1 SUPPORT
+
+You can find documentation for this module with the perldoc command.
+
+    perldoc Game::Cribbage
+
+You can also look for information at:
+
+=over 4
+
+=item * RT: CPAN's request tracker (report bugs here)
+
+L<https://rt.cpan.org/NoAuth/Bugs.html?Dist=Game-Cribbage>
+
+=item * Search CPAN
+
+L<https://metacpan.org/release/Game-Cribbage>
+
+=back
+
+=head1 ACKNOWLEDGEMENTS
+
+=head1 LICENSE AND COPYRIGHT
+
+This software is Copyright (c) 2024 by LNATION.
+
+This is free software, licensed under:
+
+  The Artistic License 2.0 (GPL Compatible)
+
+=cut
